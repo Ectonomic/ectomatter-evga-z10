@@ -28,6 +28,7 @@ Ectonomic builds its releases with Rust 1.98.1.
 - `core.json`, `device.json`, `glyph.svg`, `art/`, `fonts/`: the core as Ectomatter installs it, its manifest and the files it carries
 - `module/`: the module's source
 - `pictures/`: the picture at the top of this README, made in Ectomatter's repository by `tools/readme-moving.sh`, and not part of the core
+- `checks/`: the core's own tests, which start the module as Ectomatter does, on a fake keyboard (`cargo test --release -p evga-z10-checks`, once `core.wasm` is built; like the module, inside Ectomatter's repository)
 - `crates/`: the core's own library, which its module is built from
   - `evga-z10`: talks to the EVGA Z10 RGB keyboard: profiles, key assignments, lighting, macros and the LCD
 - `tools/z10-art/`: the tools the keyboard's drawing (`art/z10.svg`) and its typefaces (`fonts/`) were made with

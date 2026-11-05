@@ -1,0 +1,26 @@
+# What the EVGA Z10 RGB's core is checked against: the module (../module),
+# started as Ectomatter starts it, on a fake keyboard, held to what EVGA's
+# own editor sent (../parity) and to what the core says of the keyboard.
+# These are this core's tests, kept here and not in Ectomatter's, which
+# knows no core by name. Like the module, it builds inside Ectomatter's
+# repository, which links this one at cores/evga-z10: it reaches the runtime
+# a core is started by (crates/ectomatter-host) by path. Run with
+# `cargo test --release -p evga-z10-checks` here, after
+# tools/build-cores.sh has built ../core.wasm.
+[package]
+name = "evga-z10-checks"
+version = "0.1.0"
+edition.workspace = true
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+# the runtime that starts the core's module, as the app does
+ectomatter-host = { path = "../../../crates/ectomatter-host" }
+# the keyboard's library: the shared shapes, and the original editor's side
+evga-z10 = { path = "../crates/evga-z10" }
+# the parity vectors are gzipped
+flate2 = "1"
+serde_json.workspace = true

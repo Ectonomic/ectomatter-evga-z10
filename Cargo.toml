@@ -4,7 +4,7 @@
 # repository (README.md).
 [workspace]
 resolver = "3"
-members = ["crates/evga-z10"]
+members = ["crates/evga-z10", "checks"]
 
 [workspace.package]
 edition = "2024"
