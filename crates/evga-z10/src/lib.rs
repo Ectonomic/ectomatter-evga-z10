@@ -11,6 +11,7 @@ pub mod json;
 pub mod keyboard;
 pub mod lcd;
 pub mod live;
+pub mod look;
 pub mod macros;
 pub mod preview;
 pub mod profile;

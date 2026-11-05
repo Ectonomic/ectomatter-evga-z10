@@ -152,6 +152,76 @@ fn the_z10_core_describes_its_effects_and_when_they_play() {
     assert_eq!(plays["other"], "Something else (start {0}, stop {1})");
 }
 
+/// How the keys look (`lighting/look`), asked of the module as built: it answers
+/// for the light its description says it can (`look`), and for no other; an
+/// effect it describes as moving gives frames that differ and says it moves; a
+/// Pulse jumps from color to color with nothing between, as the keyboard's
+/// firmware draws it; a press (Reactive) lights its key and fades; Stars twinkle
+/// and are taken back when asked for again from an earlier moment. The effects
+/// asked about are the description's own.
+#[test]
+fn the_z10_core_says_how_its_keys_look() {
+    let d = described();
+    let data = std::env::temp_dir().join(format!("ectomatter-core-look-{}", std::process::id()));
+    let core = Core::start(&core_dir(), data.clone(), Box::new(One(None))).unwrap();
+    initialize(&core, Value::Null).unwrap();
+    let light = &d["capabilities"]["lighting"]["lights"][0];
+    assert_eq!(light["look"], true, "the keys' light says it can be looked at");
+    let c = |r: u8, g: u8, b: u8| serde_json::json!({ "brightness": 255, "color": [r, g, b] });
+    let look = |lighting: Value, at: &[f64], presses: Value| core.call("lighting/look", &serde_json::json!({ "light": light["id"], "lighting": lighting, "at": at, "presses": presses })).unwrap();
+    // a light it has never heard of, and one it describes without a look
+    assert!(core.call("lighting/look", &serde_json::json!({ "light": "knob", "lighting": {}, "at": [0] })).is_err());
+    assert!(core.call("lighting/look", &serde_json::json!({ "light": "screen", "lighting": {}, "at": [0] })).is_err());
+    let lit = |frame: &Value| frame["controls"].as_object().unwrap().len();
+    let first = |frame: &Value| frame["controls"].as_object().unwrap().values().next().unwrap().clone();
+    for e in d["capabilities"]["lighting"]["effects"].as_array().unwrap() {
+        let id = e["id"].as_str().unwrap();
+        if e["paint"] == true || id == "off" || e["reactive"] == true {
+            continue;
+        }
+        // (a speed setting is how it describes that the effect moves on its own)
+        let moving = e["params"].as_object().is_some_and(|p| p.values().any(|s| s["speed"] == true));
+        let settings = serde_json::json!({ "colors": [c(255, 0, 0), c(0, 255, 0), c(0, 0, 255)], "cycle": 3000, "brightness": 255, "color": [9, 200, 3] });
+        let a = look(serde_json::json!({ "effect": id, "effects": { id: settings } }), &[100.0, 900.0, 1700.0, 2500.0], Value::Null);
+        assert_eq!(a["moves"], moving, "{id}");
+        let frames = a["frames"].as_array().unwrap();
+        assert_eq!(frames.len(), if moving { 4 } else { 1 }, "{id}: a look that does not move is one frame for good");
+        if id != "stars" {
+            assert!(lit(&frames[0]) > 100, "{id} lights the keys");
+        }
+        if moving && id != "stars" {
+            assert_ne!(frames[0]["controls"], frames[3]["controls"], "{id} moves");
+        }
+    }
+    // Pulse: 3 s a color, the whole color from the first moment of its step to the last
+    let pulse = serde_json::json!({ "effect": "pulse", "effects": { "pulse": { "zone": 128, "cycle": 9000, "count": 3, "random": 0, "colors": [c(255, 0, 0), c(0, 255, 0), c(255, 255, 255)] } } });
+    let a = look(pulse, &[0.0, 2999.0, 3000.0, 7500.0, 9000.0], Value::Null);
+    let colors: Vec<Value> = a["frames"].as_array().unwrap().iter().map(first).collect();
+    assert_eq!(colors, [[255.0, 0.0, 0.0, 1.0], [255.0, 0.0, 0.0, 1.0], [0.0, 255.0, 0.0, 1.0], [255.0, 255.0, 255.0, 1.0], [255.0, 0.0, 0.0, 1.0]].map(|c| serde_json::json!(c)));
+    // a zone lights only its keys
+    let zoned = serde_json::json!({ "effect": "static", "effects": { "static": { "zone": 0x10, "brightness": 255, "color": [1, 2, 3] } } });
+    assert_eq!(lit(&look(zoned, &[0.0], Value::Null)["frames"][0]), 4);
+    // Reactive: a press lights its key for as long as the effect says, and fades; nothing pressed is dark and still
+    let reactive = d["capabilities"]["lighting"]["effects"].as_array().unwrap().iter().find(|e| e["reactive"] == true).unwrap()["id"].as_str().unwrap().to_string();
+    let l = serde_json::json!({ "effect": reactive, "effects": { reactive.clone(): { "zone": 128, "shift": 200, "submode": 1, "colors": [c(9, 9, 9)] } } });
+    let still = look(l.clone(), &[0.0, 50.0], Value::Null);
+    assert_eq!((still["moves"].clone(), still["frames"].as_array().unwrap().len(), lit(&still["frames"][0])), (serde_json::json!(false), 1, 0));
+    let pressed = look(l, &[1000.0, 1300.0, 1700.0], serde_json::json!([{ "control": "esc", "at": 1000.0 }]));
+    let frames = pressed["frames"].as_array().unwrap();
+    assert_eq!(frames.iter().map(lit).collect::<Vec<_>>(), [1, 1, 0]);
+    assert_eq!(pressed["press_ms"], 600.0);
+    assert_eq!(pressed["moves"], false, "the press is over by the last moment");
+    assert!(frames[0]["controls"]["esc"][3].as_f64().unwrap() > frames[1]["controls"]["esc"][3].as_f64().unwrap());
+    // Stars: the same moments asked for again after later ones give the same stars
+    let sky = serde_json::json!({ "effect": "stars", "effects": { "stars": { "cycle": 1000, "brightness": 255 } } });
+    let run: Vec<f64> = (0..60).map(|i| i as f64 * 33.0).collect();
+    let once = look(sky.clone(), &run, Value::Null);
+    let again = look(sky, &run[30..], Value::Null);
+    assert_eq!(once["frames"].as_array().unwrap()[30..], again["frames"].as_array().unwrap()[..]);
+    assert!(once["frames"].as_array().unwrap().iter().any(|f| lit(f) > 0), "some star twinkled");
+    let _ = std::fs::remove_dir_all(&data);
+}
+
 /// The screen's reports as the old screen service sent them, for every set
 /// of rows the app's own screen player was held to (fixtures/screen_rows.json:
 /// the Stats page on four made-up computers, and every frame the service

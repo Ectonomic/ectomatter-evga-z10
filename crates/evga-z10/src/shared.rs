@@ -374,7 +374,20 @@ pub fn is_own_state(s: &Value) -> bool {
 /// The keys' zones, each by its bit in an effect's `zone`, in the order the
 /// frontend lists them; the whole keyboard is the bit that lights every key.
 const WHOLE: u64 = 0x80;
-const ZONES: [(u64, &str); 6] = [(WHOLE, "Whole keyboard"), (0x02, "F-keys"), (0x04, "Number row"), (0x10, "WASD"), (0x08, "Arrows"), (0x01, "Numpad")];
+pub(crate) const ZONES: [(u64, &str); 6] = [(WHOLE, "Whole keyboard"), (0x02, "F-keys"), (0x04, "Number row"), (0x10, "WASD"), (0x08, "Arrows"), (0x01, "Numpad")];
+
+/// The id of the keys' light, and of the effect that plays as keys are pressed.
+pub const KEYS: &str = "keys";
+pub const REACTIVE: &str = "trigger";
+
+/// The keys' zones as `look` uses them: each one's bit, the places of the keys
+/// it lights, and whether it lights every key.
+pub(crate) fn zones() -> Vec<(u8, Vec<u32>, bool)> {
+    ZONES
+        .iter()
+        .map(|(bit, _)| (*bit as u8, zone_keys(*bit).and_then(|k| k.as_array().map(|a| a.iter().filter_map(|p| p.as_u64().map(|p| p as u32)).collect())).unwrap_or_default(), *bit == WHOLE))
+        .collect()
+}
 
 /// The keys each zone lights, by their places (data/zones.json, as EVGA's
 /// editor has them), but the whole keyboard's: every key.
@@ -396,7 +409,7 @@ fn zone_keys(bit: u64) -> Option<Value> {
 /// every color's, `fields` a value of several, `also` the same value written
 /// there too, where it's kept). Where each goes on the page is in
 /// `lighting_layout`.
-fn effects() -> Value {
+pub(crate) fn effects() -> Value {
     let color = json!({ "type": "color", "label": "Color", "at": "/color", "form": "rgb" });
     let colors = |n: usize| json!({ "type": "colors", "label": "Colors", "at": "/colors", "item": "/color", "count": n, "form": "rgb" });
     let random = json!({ "type": "bool", "label": "In a random order", "at": "/random", "form": "number" });
@@ -429,6 +442,11 @@ fn effects() -> Value {
         "other": "Something else (start {0}, stop {1})",
     });
     let effect = |id: &str, label: &str, note: &str, params: Value| json!({ "id": id, "label": label, "note": note, "reset": true, "params": params });
+    // (an effect the keyboard cannot play from a preset: the frontend streams each key's color from `lighting/look`)
+    let streamed = |mut e: Value| {
+        e["streams"] = json!(true);
+        e
+    };
     json!([
         { "id": "off", "label": "Off", "note": "The keys stay dark on {profile}. Choose an effect to light them." },
         effect("static", "Static", "One color on every key.", json!({ "color": color, "brightness": level("/brightness"), "zone": zone, "plays": plays })),
@@ -456,11 +474,13 @@ fn effects() -> Value {
             "Colors roll across the keyboard.",
             json!({ "colors": colors(7), "random": random, "brightness": level("/colors/*/brightness"), "speed": speed(1000, 5000, "/cycle"), "direction": rolling, "zone": zone, "plays": plays }),
         ),
-        effect(
-            "stars",
-            "Stars",
-            "Keys twinkle on at random.",
-            json!({ "brightness": level("/brightness"), "speed": speed(500, 4000, "/cycle"), "zone": zone, "plays": plays }),
+        streamed(
+            effect(
+                "stars",
+                "Stars",
+                "Keys twinkle on at random.",
+                json!({ "brightness": level("/brightness"), "speed": speed(500, 4000, "/cycle"), "zone": zone, "plays": plays }),
+            )
         ),
         {
             "id": "trigger",
@@ -468,12 +488,15 @@ fn effects() -> Value {
             "note": "A key lights when you press it, then fades.",
             "reset": true,
             "reactive": true,
+            "streams": true,
             "params": { "colors": colors(7), "brightness": level("/colors/*/brightness"), "speed": speed(50, 1000, "/shift"), "submode": lights_up, "zone": zone, "plays": plays },
         },
         {
             "id": "custom",
             "label": "Per key",
             "paint": true,
+            // (the keyboard cannot store a color for each key, so it keeps this as its backlight off)
+            "stored_as": "off",
             "light": "keys",
             "note": "Select keys on the keyboard to paint them. Black turns a key off. The keyboard can’t store a color for each key, so they show only while Ectomatter is open.",
         },
@@ -524,7 +547,7 @@ pub fn capabilities() -> Value {
         },
         "lighting": {
             "stored": "device",
-            "lights": [{ "id": "keys", "label": "Keys", "zones": ZONES.iter().map(|(bit, label)| { let mut z = json!({ "bit": bit, "label": label, "whole": *bit == WHOLE }); if let Some(k) = zone_keys(*bit) { z["controls"] = k; } z }).collect::<Vec<_>>() }, { "id": "screen", "label": "Display" }],
+            "lights": [{ "id": KEYS, "label": "Keys", "look": true, "zones": ZONES.iter().map(|(bit, label)| { let mut z = json!({ "bit": bit, "label": label, "whole": *bit == WHOLE }); if let Some(k) = zone_keys(*bit) { z["controls"] = k; } z }).collect::<Vec<_>>() }, { "id": "screen", "label": "Display", "color": { "at": "/lighting/screen/color/color", "default": [255, 255, 255] } }],
             // (where a profile keeps the keys' effect and each effect's own settings)
             "kept": { "keys": { "effect": "/lighting/keys/effect", "settings": "/lighting/keys/effects/{effect}" } },
             "effects": effects(),

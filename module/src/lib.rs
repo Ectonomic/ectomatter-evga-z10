@@ -46,6 +46,14 @@ const LOOK_AGAIN: u32 = 2000;
 /// read or a save.
 const QUICK: [&str; 5] = ["lighting/preview", "lighting/direct", "lighting/preview/stop", "displays/show", "displays/hand-back"];
 
+/// How the keys' lighting looks (`lighting/look`): worked out on the computer
+/// from the keys' places in device.json, with no keyboard asked, so it is
+/// answered between a long call's exchanges too.
+const LOOK: &str = "lighting/look";
+
+/// The keyboard's description file, which the keys' places are read from.
+const DEVICE: &str = include_str!("../../device.json");
+
 /// The keyboard's collection, as Ectomatter opened it.
 struct Lent {
     dev: usb::HidDevice,
@@ -120,6 +128,8 @@ thread_local! {
     static FIRST_HEARD: Cell<bool> = const { Cell::new(false) };
     /// whether the first write of a session saves what it replaces
     static BACKUPS: Cell<bool> = const { Cell::new(true) };
+    /// the keys' look and what it has chosen (the stars, the presses' colors)
+    static LOOKS: RefCell<Option<evga_z10::look::Looks>> = const { RefCell::new(None) };
     /// whether the beat's timer is set
     static TIMED: Cell<bool> = const { Cell::new(false) };
     /// when the preview was changed, until the frame showing it goes out
@@ -134,10 +144,13 @@ thread_local! {
 /// Between two of a long call's exchanges: the previews asked for meanwhile,
 /// and the preview's frame if one is due.
 fn between() {
-    for w in host::take_waiting(&QUICK.map(String::from)) {
+    let quick: Vec<String> = QUICK.iter().chain(&[LOOK]).map(|m| m.to_string()).collect();
+    for w in host::take_waiting(&quick) {
         let p: Value = serde_json::from_str(&w.params).unwrap_or(Value::Null);
         let r = answer(&w.method, &p).map(|v| v.to_string());
-        asked();
+        if w.method != LOOK {
+            asked();
+        }
         host::answer(w.id, r.as_deref().map_err(String::as_str));
     }
     let kb = keyboard();
@@ -384,6 +397,19 @@ fn describe() -> Value {
     })
 }
 
+/// How the keys look at the moments asked for, by the keys' look the core
+/// keeps (made from the description file the first time it is asked).
+fn look(p: &Value) -> std::result::Result<Value, String> {
+    LOOKS.with(|l| {
+        let mut l = l.borrow_mut();
+        if l.is_none() {
+            let device = ectomatter_protocol::jsonc::parse(DEVICE).map_err(|e| format!("The EVGA Z10 RGB's description file: {e}"))?;
+            *l = Some(evga_z10::look::Looks::new(&device));
+        }
+        l.as_mut().expect("made above").answer(p)
+    })
+}
+
 fn answer(method: &str, p: &Value) -> std::result::Result<Value, String> {
     // before the keyboard is made, which reads what this sets
     if method == "initialize" {
@@ -392,6 +418,9 @@ fn answer(method: &str, p: &Value) -> std::result::Result<Value, String> {
             BACKUPS.set(b);
         }
         return Ok(met);
+    }
+    if method == LOOK {
+        return look(p);
     }
     let kb = keyboard();
     let s = |r: Result<Value>| r.map_err(|e| e.to_string());
