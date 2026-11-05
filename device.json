@@ -30,6 +30,17 @@
     "swap": { "0": "O" },
     "fonts": ["fonts/BarlowSemiCondensed-SemiBold.ttf", "fonts/Z10Symbols-Bold.ttf"],
     "letters": 2.8, "words": 1.9, "inset": 2.022,
+    // how the caps are printed, measured on the keyboard: the room between a
+    // key's own legend and its shifted sign (a share of the capitals'
+    // height, the legends' sizes being capitals' heights); a line of words
+    // to the next, in the same terms; where words start against a letter
+    // (the share of the inset); a second function's baseline above the foot
+    // of the cap's top (mm, plus a share of its capitals); how far above the
+    // middle a centered legend's first line sits (a share of its capitals);
+    // how far a sign printed larger than its kind sits below its line (a
+    // share of its kind's capitals); and the room a legend keeps either side
+    // of the cap's top (mm), a longer one set smaller to fit
+    "layout": { "shift_gap": 0.261, "pitch": 1.032, "word_inset": 0.852, "foot": [1.05, 0.311], "center_rise": 0.166, "mark_drop": 0.0729, "fit": 0.45 },
     "icons": { "mute": { "fill": "M3 9h4l5-4v14l-5-4H3z", "stroke": "M16 9l6 6M22 9l-6 6", "width": 2, "size": 1.92, "drop": 0.15 } }
   },
 
@@ -166,13 +177,40 @@
     { "id": "right",         "label": "Right arrow",      "pos": 113, "art": 114, "print": [{ "text": "▶" }], "box": [502, 197, 27, 27], "group": "Navigation", "short": "→" },
     { "id": "keypad-0",      "label": "Keypad 0",        "pos": 114, "art": 115, "print": [{ "text": "0" }, { "text": "INS", "role": "second" }], "box": [534, 197, 53, 27], "group": "Number pad", "short": "0" },
     { "id": "keypad-dot",    "label": "Keypad .",         "pos": 115, "art": 116, "print": [{ "text": ".", "scale": 1.22 }, { "text": "DEL", "role": "second" }], "box": [586, 197, 27, 27], "group": "Number pad", "short": "." },
-    { "id": "dimmer",        "label": "Dimmer",                       "art": 117, "slider": 0 },
-    { "id": "volume",        "label": "Volume",                       "art": 118, "slider": 1 }
+    // the two sliders along the top: "travel" is the box each one's knob moves
+    // along (x, y, width, height, the drawing's units), its left edge at one end
+    // of the slider and its right edge at the other
+    { "id": "dimmer",        "label": "Dimmer",  "kind": "slider",    "art": 117, "slider": 0, "travel": [114.2, 21.27, 34.92, 3.56] },
+    { "id": "volume",        "label": "Volume",  "kind": "slider",    "art": 118, "slider": 1, "travel": [511.88, 21.27, 34.92, 3.56] }
   ],
 
   // The display, and the glass over it: the drawing's screen_1 and overlay_1.
+  // "window" is where its dots show, in the glass (x, y, width, height, the
+  // drawing's units). "cell" is the dots each character takes, across and
+  // down. "font" is the typeface its own firmware draws its characters in
+  // (the Screen tab's pictures of it): "file" holds each character's dots,
+  // a byte a column, the top dot in the byte's highest bit ("top": "high"),
+  // the glyph filling its whole cell ("glyph", dots across and down); the
+  // firmware draws the degree sign as the font's backtick ("alias") and the
+  // block as a lit cell ("solid"). "panel" is how the picture of the keyboard
+  // draws it: its own font (Adafruit's 5 by 7, "glyph", set one dot in from
+  // the cell's left, "at", its top dot in the byte's lowest bit), the room
+  // round the dots in the window, in dots, on the left, top, right and
+  // bottom ("gutter": the panel's dots sit low and to the left), and the
+  // colors of the panel's ground and of its dots when nothing lights them
+  // (sRGB, 0 to 255).
   "screens": [
-    { "id": "display", "label": "Display", "art": 1 }
+    {
+      "id": "display", "label": "Display", "art": 1,
+      "window": [273.45, 13.6, 114.1, 25.63],
+      "cell": [8, 8],
+      "font": { "file": "fonts/Z10Screen.json", "glyph": [8, 8], "top": "high", "solid": "█", "alias": { "°": "`" } },
+      "panel": {
+        "font": { "file": "fonts/AdafruitGFX-5x7.json", "glyph": [5, 7], "at": [1, 0], "top": "low", "solid": "█" },
+        "gutter": [1, 3, 3, 1],
+        "unlit": { "ground": [8, 10, 12], "dot": [18, 22, 26] }
+      }
+    }
   ],
 
   // How the keys' light gets out, as Ectomatter works it out. The Key lab
@@ -218,7 +256,15 @@
 
     // the display: its dots lit and unlit and the ground between them, how
     // much of its cell a dot fills, and how strongly the glass shows its sheen
-    "display": { "lit": 45, "unlit": 1, "background": 2, "dot": 0.84, "glass": 1, "bleed": 0.2 },
+    // ("idle" is the backlight's color, sRGB 0 to 255, in the picture of the
+    // keyboard before the keyboard says its own)
+    "display": { "lit": 45, "unlit": 1, "background": 2, "dot": 0.84, "glass": 1, "bleed": 0.2, "idle": [90, 90, 90] },
+
+    // the homing bumps the lab can put on a cap, in shares of the cap's top:
+    // a bar (its width across, its depth, how far down the top its middle
+    // is) and a dot (its width, as deep as it is wide, and where it is), and
+    // how far a bump's shadow falls below it
+    "bumps": { "bar": { "width": 0.33, "depth": 0.075, "at": 0.76 }, "dot": { "width": 0.11, "at": 0.56 }, "shadow": 0.0269 },
 
     // keys set apart from the rest, only what differs ("place" is where a
     // key's switch sits under its cap, mm east and north of its middle): the

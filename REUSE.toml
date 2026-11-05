@@ -18,6 +18,19 @@ path = ["fonts/Z10Symbols-Bold.ttf", "fonts/DejaVu-LICENSE.txt"]
 SPDX-FileCopyrightText = ["2003 Bitstream, Inc.", "2006 Tavmjong Bah"]
 SPDX-License-Identifier = "Bitstream-Vera AND LicenseRef-Arev"
 
+# the screen's 5 by 7 letters, from Adafruit's GFX library (glcdfont.c)
+[[annotations]]
+path = ["fonts/AdafruitGFX-5x7.json"]
+SPDX-FileCopyrightText = "2012 Adafruit Industries"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+# Ectonomic's own: the screen's letters, 8 by 8 dots as its firmware draws
+# them, a screen's typeface, which needs no license (2026-10-27)
+[[annotations]]
+path = ["fonts/Z10Screen.json"]
+SPDX-FileCopyrightText = "2026 Ectonomic LLC"
+SPDX-License-Identifier = "GPL-3.0-only"
+
 # EVGA's E, from Wikimedia Commons (File:EVGA_Logo.svg), drawn on the Z10's G/PC button
 [[annotations]]
 path = ["tools/z10-art/from/evga-e.svg"]
