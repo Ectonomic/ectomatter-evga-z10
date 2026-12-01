@@ -25,6 +25,11 @@ pub const RID_GENERAL: u8 = 4;
 pub const READ_SLIDERS: u8 = 0x40;
 pub const SET_DIMMER: u8 = 0x41;
 pub const SET_MODES: u8 = 0x42;
+/// The screen's contrast and inversion, from build 6.
+pub const SET_SCREEN: u8 = 0x43;
+/// The contrast the keyboard starts its screen at, and the most it takes.
+pub const CONTRAST_EVGA: u8 = 4;
+pub const CONTRAST_MOST: u8 = 63;
 /// what the keyboard can be asked to stop doing by itself, from build 3
 pub const QUIET_VOLUME: u8 = 1;
 pub const KEEP_DIMMER: u8 = 2;

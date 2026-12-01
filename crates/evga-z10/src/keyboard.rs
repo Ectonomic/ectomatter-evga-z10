@@ -240,6 +240,11 @@ impl Keyboard {
         self.conn.with(|k| k.set_modes(quiet_volume, keep_dimmer))
     }
 
+    /// The screen's contrast and whether it is inverted (firmware build 6 on).
+    pub fn set_screen(&self, contrast: u8, inverted: bool) -> Result<bool> {
+        self.conn.with(|k| k.set_screen(contrast, inverted))
+    }
+
     fn backup(&self) -> Result<()> {
         let mut done = self.backed_up.lock().unwrap_or_else(|p| p.into_inner());
         let Some(root) = &self.backups else {

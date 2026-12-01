@@ -487,6 +487,13 @@ fn answer(method: &str, p: &Value) -> std::result::Result<Value, String> {
             let rows: Vec<&str> = p["rows"].as_array().map(|r| r.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
             kb.show_lcd(&rows).map(|()| Value::Null).map_err(|e| e.to_string())
         }
+        "displays/adjust" => {
+            let contrast = byte(&p["contrast"], "the contrast")?;
+            if contrast > evga_z10::protocol::CONTRAST_MOST {
+                return Err(format!("The screen's contrast goes from 0 to {}.", evga_z10::protocol::CONTRAST_MOST));
+            }
+            b(kb.set_screen(contrast, p["invert"].as_bool().unwrap_or(false)))
+        }
         "displays/hand-back" => kb.hand_back_lcd().map(|()| Value::Null).map_err(|e| e.to_string()),
         "displays/light" => {
             let rgb = &p["rgb"];

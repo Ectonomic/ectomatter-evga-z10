@@ -630,6 +630,28 @@ fn the_z10_core_shows_a_picture_piece_by_piece() {
     let _ = std::fs::remove_dir_all(&data);
 }
 
+/// The screen's contrast and inversion go as report 4's command 0x43
+/// (custom firmware build 6 on): the contrast in its fifth byte, inverted in
+/// the sixth; a contrast past the panel's 63 is refused with nothing sent; and
+/// the description says the screen forgets both when unplugged.
+#[test]
+fn the_z10_core_sets_the_screens_contrast_and_inversion() {
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let editor = Sent(sent.clone(), Clock(Arc::new(Mutex::new(Vec::new())), Vec::new()), Arc::new(Mutex::new(Vec::new())));
+    let data = std::env::temp_dir().join(format!("ectomatter-core-adjust-{}", std::process::id()));
+    let core = Core::start(&core_dir(), data.clone(), Box::new(One(Some(Box::new(editor))))).unwrap();
+    initialize(&core, serde_json::json!({ "backups": false })).unwrap();
+    let a = &described()["capabilities"]["displays"][0]["adjust"];
+    assert_eq!((a["contrast"]["max"].as_u64(), a["contrast"]["default"].as_u64(), a["invert"].as_bool(), a["forgets"].as_bool()), (Some(63), Some(4), Some(true), Some(true)));
+    assert_eq!(core.call("displays/adjust", &serde_json::json!({ "contrast": 20, "invert": true })).unwrap(), serde_json::json!(true));
+    let last = sent.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(&last[..7], &[4, 0xEA, 0x02, 0x43, 20, 1, 0]);
+    sent.lock().unwrap().clear();
+    assert!(core.call("displays/adjust", &serde_json::json!({ "contrast": 64 })).is_err());
+    assert!(sent.lock().unwrap().is_empty(), "nothing sent for a contrast the panel doesn't take");
+    let _ = std::fs::remove_dir_all(&data);
+}
+
 /// A fake Z10 that answers as a recorded exchange did, taking `delay`
 /// over each answer as a keyboard takes time, and keeps the preview's
 /// frames (reports 6 and 7) with when each was sent.

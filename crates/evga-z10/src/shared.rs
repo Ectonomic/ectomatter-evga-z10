@@ -557,14 +557,16 @@ pub fn capabilities() -> Value {
         // (the screens it shows by itself when Ectomatter doesn't, each by its bit in a profile's `screen.apps`)
         "displays": [{ "control": "lcd", "kind": "text", "cols": crate::lcd::LCD_COLS, "rows": crate::lcd::LCD_ROWS, "draws": crate::lcd::DRAWS,
             "apps": [{ "bit": 0x20, "label": "Time" }, { "bit": 0x04, "label": "Profile number" }, { "bit": 0x08, "label": "Game mode" }, { "bit": 0x01, "label": "Key rollover" }, { "bit": 0x02, "label": "EVGA Precision X1 stats" }],
-            // (a layout it keeps and draws by itself, from build 6: the pieces it can draw, and what
+            // (a layout it keeps and draws by itself, from build 7: the pieces it can draw, and what
             // it shows for its mode and rollover until it can say them)
             "onboard": { "feature": "onboard.layout", "pieces": ["text", "clock", "date", "profile", "profile-number", "game-mode", "key-rollover"],
                 "until": { "game-mode": "PC MODE", "key-rollover": "6 KEY" } },
             // (a picture in place of the rows, from build 5: the screen's dots across and down)
             "dots": { "feature": "screen.dots", "size": [crate::lcd::LCD_DOTS.0, crate::lcd::LCD_DOTS.1] },
-            // (what it says of itself, from build 6)
-            "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 6 or later" } }],
+            // (its contrast and inversion, from build 6: forgotten when the keyboard is unplugged)
+            "adjust": { "feature": "screen.contrast", "contrast": { "min": 0, "max": crate::protocol::CONTRAST_MOST, "default": crate::protocol::CONTRAST_EVGA }, "invert": true, "forgets": true },
+            // (what it says of itself, from build 7)
+            "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 7 or later" } }],
         "settings": {
             "stored": "device",
             "items": [

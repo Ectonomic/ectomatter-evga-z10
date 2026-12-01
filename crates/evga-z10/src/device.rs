@@ -242,6 +242,13 @@ impl<T: Transport> Z10<T> {
         Ok(self.general(SET_MODES, flags, 0, &[], ms(10))?.0 == SUCCESS)
     }
 
+    /// Set the screen's contrast (the panel's electronic volume, 0 to 63; the
+    /// keyboard starts at 4) and whether it is inverted. Kept until the
+    /// keyboard is unplugged, which starts it at its own again. Firmware build 6 on.
+    pub fn set_screen(&mut self, contrast: u8, inverted: bool) -> Result<bool> {
+        Ok(self.general(SET_SCREEN, contrast.min(CONTRAST_MOST), u8::from(inverted), &[], ms(10))?.0 == SUCCESS)
+    }
+
     pub fn select_profile(&mut self, n: u8) -> Result<bool> {
         assert!((1..=5).contains(&n));
         Ok(self.profile_command(0, &[n], ms(100))?.0 == SUCCESS)
