@@ -557,12 +557,12 @@ pub fn capabilities() -> Value {
         // (the screens it shows by itself when Ectomatter doesn't, each by its bit in a profile's `screen.apps`)
         "displays": [{ "control": "lcd", "kind": "text", "cols": crate::lcd::LCD_COLS, "rows": crate::lcd::LCD_ROWS, "draws": crate::lcd::DRAWS,
             "apps": [{ "bit": 0x20, "label": "Time" }, { "bit": 0x04, "label": "Profile number" }, { "bit": 0x08, "label": "Game mode" }, { "bit": 0x01, "label": "Key rollover" }, { "bit": 0x02, "label": "EVGA Precision X1 stats" }],
-            // (a layout it keeps and draws by itself, from build 5: the pieces it can draw, and what
+            // (a layout it keeps and draws by itself, from build 6: the pieces it can draw, and what
             // it shows for its mode and rollover until it can say them)
             "onboard": { "feature": "onboard.layout", "pieces": ["text", "clock", "date", "profile", "profile-number", "game-mode", "key-rollover"],
                 "until": { "game-mode": "PC MODE", "key-rollover": "6 KEY" } },
-            // (what it says of itself, from build 5)
-            "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 5 or later" } }],
+            // (what it says of itself, from build 6)
+            "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 6 or later" } }],
         "settings": {
             "stored": "device",
             "items": [

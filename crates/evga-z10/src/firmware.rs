@@ -24,8 +24,9 @@ pub const FEATURES: &[Feature] = &[
     Feature { id: "volume.quiet", name: "Freeing the volume slider", since: 3 },
     Feature { id: "dimmer.keep", name: "Keeping the dimmer where you set it", since: 3 },
     Feature { id: "fn.read", name: "Saying when Fn is held", since: 4 },
-    Feature { id: "onboard.layout", name: "Keeping an onboard layout", since: 5 },
-    Feature { id: "status.read", name: "Saying its mode and key rollover", since: 5 },
+    Feature { id: "screen.dots", name: "Drawing the screen dot by dot", since: 5 },
+    Feature { id: "onboard.layout", name: "Keeping an onboard layout", since: 6 },
+    Feature { id: "status.read", name: "Saying its mode and key rollover", since: 6 },
 ];
 
 /// The first second byte a custom build reports: 171 is build 1.
@@ -87,7 +88,7 @@ mod tests {
         assert_eq!(two["build"], 2);
         let ids: Vec<&str> = two["features"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["sliders.read", "dimmer.set"]);
-        assert_eq!(two["later"].as_array().unwrap().len(), 5);
+        assert_eq!(two["later"].as_array().unwrap().len(), 6);
 
         let three = describe(0x01AD);
         assert_eq!(three["build"], 3);
@@ -98,12 +99,18 @@ mod tests {
         assert_eq!(four["build"], 4);
         assert_eq!(four["features"].as_array().unwrap().len(), 5);
         let later: Vec<&str> = four["later"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
-        assert_eq!(later, ["onboard.layout", "status.read"]);
+        assert_eq!(later, ["screen.dots", "onboard.layout", "status.read"]);
 
         let five = describe(0x01AF);
         assert_eq!(five["build"], 5);
-        assert_eq!(five["features"].as_array().unwrap().len(), FEATURES.len());
-        assert_eq!(five["later"], json!([]));
+        assert_eq!(five["features"].as_array().unwrap().len(), 6);
+        let later: Vec<&str> = five["later"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap()).collect();
+        assert_eq!(later, ["onboard.layout", "status.read"]);
+
+        let six = describe(0x01B0);
+        assert_eq!(six["build"], 6);
+        assert_eq!(six["features"].as_array().unwrap().len(), FEATURES.len());
+        assert_eq!(six["later"], json!([]));
     }
 
     #[test]
