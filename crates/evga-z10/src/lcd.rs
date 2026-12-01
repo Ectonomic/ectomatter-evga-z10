@@ -113,9 +113,62 @@ pub fn lcd_frame_cmd(rows: &[&str], cmd: u8) -> Vec<u8> {
     buf
 }
 
+/// The screen's size in dots, across and down: twenty by four cells of eight by eight.
+pub const LCD_DOTS: (usize, usize) = (LCD_COLS * 8, LCD_ROWS * 8);
+
+/// A picture's bytes: its dots row by row from the top, each row's from the
+/// left, eight to a byte with the first in the highest bit (as a PBM file
+/// packs them), each row whole bytes.
+pub const LCD_PICTURE_BYTES: usize = LCD_DOTS.0.div_ceil(8) * LCD_DOTS.1;
+
+/// A picture as the keyboard's firmware takes it (custom build 5 on, report 10
+/// command 2; firmware/FINDINGS.md in the keyboard editor's repository): eight
+/// pieces, each 80 columns of one row of cells (piece `n` is row `n / 2` from
+/// the top, its left half for an even `n`), a column a byte with its top dot in
+/// bit 7. The firmware puts the picture on the screen as piece 7 comes.
+pub fn lcd_pieces(picture: &[u8]) -> [[u8; 80]; 8] {
+    let stride = LCD_DOTS.0.div_ceil(8);
+    let lit = |x: usize, y: usize| picture.get(y * stride + x / 8).is_some_and(|b| b >> (7 - x % 8) & 1 == 1);
+    let mut pieces = [[0u8; 80]; 8];
+    for (n, piece) in pieces.iter_mut().enumerate() {
+        let (row, half) = (n / 2, n % 2);
+        for (i, col) in piece.iter_mut().enumerate() {
+            let x = half * 80 + i;
+            *col = (0..8).filter(|b| lit(x, row * 8 + b)).map(|b| 0x80u8 >> b).sum();
+        }
+    }
+    pieces
+}
+
+/// The report that carries piece `n` of a picture.
+pub fn lcd_piece_report(n: u8, cols: &[u8; 80]) -> Vec<u8> {
+    let mut buf = vec![0u8; size(RID_LCD)];
+    buf[0..5].copy_from_slice(&[RID_LCD, 0xEA, 0x02, 0x02, n]);
+    buf[7] = csum(cols);
+    buf[8..88].copy_from_slice(cols);
+    buf
+}
+
 #[cfg(test)]
 mod fold_tests {
     use super::*;
+
+    #[test]
+    fn a_picture_goes_in_eight_pieces_of_columns() {
+        let mut pic = vec![0u8; LCD_PICTURE_BYTES];
+        let mut light = |x: usize, y: usize| pic[y * 20 + x / 8] |= 0x80 >> (x % 8);
+        light(0, 0); // the top left dot
+        light(159, 31); // the bottom right one
+        light(80, 9); // row 1 of cells, its right half's first column, one dot down
+        let p = lcd_pieces(&pic);
+        assert_eq!(p[0][0], 0x80);
+        assert_eq!(p[7][79], 0x01);
+        assert_eq!(p[3][0], 0x40);
+        assert_eq!(p.iter().flatten().filter(|b| **b != 0).count(), 3);
+        let r = lcd_piece_report(3, &p[3]);
+        assert_eq!(&r[..8], &[10, 0xEA, 0x02, 2, 3, 0, 0, 0xC0]);
+        assert_eq!(r.len(), 88);
+    }
 
     #[test]
     fn sends_only_what_the_keyboard_draws() {

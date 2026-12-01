@@ -102,6 +102,9 @@ pub fn stored_macro(r: &[u8]) -> Option<Value> {
 
 pub struct Z10<T: Transport> {
     pub t: T,
+    /// The picture's pieces as the screen last took them, while it shows a
+    /// picture: only the pieces that change go again.
+    shown: Option<[[u8; 80]; 8]>,
 }
 
 #[cfg(feature = "hid")]
@@ -110,13 +113,14 @@ impl Z10<HidTransport> {
         let api = hidapi::HidApi::new()?;
         Ok(Z10 {
             t: HidTransport::open(&api)?,
+            shown: None,
         })
     }
 }
 
 impl<T: Transport> Z10<T> {
     pub fn new(t: T) -> Self {
-        Z10 { t }
+        Z10 { t, shown: None }
     }
 
     pub fn path(&self) -> String {
@@ -397,11 +401,31 @@ impl<T: Transport> Z10<T> {
     // report 10: the display --------------------------------------------------
     /// Show four rows of up to twenty characters.
     pub fn show_lcd(&mut self, rows: &[&str]) -> Result<()> {
+        self.shown = None;
         self.set(&lcd_frame(rows))
+    }
+
+    /// Show a picture (see [crate::lcd::lcd_pieces]), sending the pieces that
+    /// differ from what the screen shows, and piece 7, which puts it on the
+    /// screen. Needs custom firmware build 5 or later; EVGA's ignores it.
+    pub fn show_dots(&mut self, picture: &[u8]) -> Result<()> {
+        let pieces = crate::lcd::lcd_pieces(picture);
+        for (n, cols) in pieces.iter().enumerate() {
+            if n < 7 && self.shown.is_some_and(|s| s[n] == *cols) {
+                continue;
+            }
+            if let Err(e) = self.set(&crate::lcd::lcd_piece_report(n as u8, cols)) {
+                self.shown = None;
+                return Err(e);
+            }
+        }
+        self.shown = Some(pieces);
+        Ok(())
     }
 
     /// Hand the display back to the keyboard's own screens.
     pub fn hand_back_lcd(&mut self) -> Result<()> {
+        self.shown = None;
         self.set(&crate::lcd::lcd_frame_cmd(&[], 0x00))
     }
 }

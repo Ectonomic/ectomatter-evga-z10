@@ -368,6 +368,14 @@ fn keep_time() {
     }
 }
 
+/// Bytes from hex, two digits each; None for anything else.
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    if s.len() % 2 != 0 {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
+}
+
 fn byte(v: &Value, what: &str) -> std::result::Result<u8, String> {
     v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or_else(|| format!("{what} must be 0 to 255"))
 }
@@ -470,6 +478,12 @@ fn answer(method: &str, p: &Value) -> std::result::Result<Value, String> {
         }
         "input/watch" => Ok(json!({ "listening": watch(p["all"].as_bool().unwrap_or(false)) })),
         "displays/show" => {
+            if let Some(hex) = p["dots"].as_str() {
+                let picture = unhex(hex).filter(|b| b.len() == evga_z10::lcd::LCD_PICTURE_BYTES).ok_or_else(|| {
+                    format!("A picture for the screen is {} by {} dots, {} bytes as hex.", evga_z10::lcd::LCD_DOTS.0, evga_z10::lcd::LCD_DOTS.1, evga_z10::lcd::LCD_PICTURE_BYTES)
+                })?;
+                return kb.show_dots(&picture).map(|()| Value::Null).map_err(|e| e.to_string());
+            }
             let rows: Vec<&str> = p["rows"].as_array().map(|r| r.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
             kb.show_lcd(&rows).map(|()| Value::Null).map_err(|e| e.to_string())
         }

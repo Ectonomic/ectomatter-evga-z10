@@ -561,6 +561,8 @@ pub fn capabilities() -> Value {
             // it shows for its mode and rollover until it can say them)
             "onboard": { "feature": "onboard.layout", "pieces": ["text", "clock", "date", "profile", "profile-number", "game-mode", "key-rollover"],
                 "until": { "game-mode": "PC MODE", "key-rollover": "6 KEY" } },
+            // (a picture in place of the rows, from build 5: the screen's dots across and down)
+            "dots": { "feature": "screen.dots", "size": [crate::lcd::LCD_DOTS.0, crate::lcd::LCD_DOTS.1] },
             // (what it says of itself, from build 6)
             "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 6 or later" } }],
         "settings": {

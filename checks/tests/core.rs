@@ -590,6 +590,46 @@ fn the_z10_core_shows_what_the_player_sent() {
     assert_eq!(s[1], frame(&[], 0).to_vec(), "handed back as the player did");
 }
 
+/// A picture goes to the keyboard in report 10's pieces (custom firmware
+/// build 5 on): all eight the first time; after that only the pieces that
+/// changed and piece 7, which puts it on the screen; all eight again after
+/// text, which the firmware shows in the picture's place. A picture of the
+/// wrong size is refused with nothing sent.
+#[test]
+fn the_z10_core_shows_a_picture_piece_by_piece() {
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let editor = Sent(sent.clone(), Clock(Arc::new(Mutex::new(Vec::new())), Vec::new()), Arc::new(Mutex::new(Vec::new())));
+    let data = std::env::temp_dir().join(format!("ectomatter-core-dots-{}", std::process::id()));
+    let core = Core::start(&core_dir(), data.clone(), Box::new(One(Some(Box::new(editor))))).unwrap();
+    initialize(&core, serde_json::json!({ "backups": false })).unwrap();
+    let d = &described()["capabilities"]["displays"][0]["dots"];
+    assert_eq!(d["size"], serde_json::json!([160, 32]), "the screen says its size in dots");
+    let hex = |p: &[u8]| p.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let mut pic = vec![0u8; 640];
+    pic[0] = 0x80; // the top left dot
+    let pieces = |s: &[Vec<u8>]| s.iter().map(|r| (r[0], r[3], r[4])).collect::<Vec<_>>();
+    core.call("displays/show", &serde_json::json!({ "dots": hex(&pic) })).unwrap();
+    {
+        let s = sent.lock().unwrap();
+        assert_eq!(pieces(&s), (0..8).map(|n| (10, 2, n)).collect::<Vec<_>>(), "all eight pieces, in order");
+        assert_eq!(s[0][8], 0x80, "the top left dot is the first column's top bit");
+        assert_eq!(s[0][7], 0x80, "the checksum makes the columns sum to zero");
+    }
+    sent.lock().unwrap().clear();
+    pic[20 * 31 + 19] = 0x01; // the bottom right dot: piece 7
+    pic[20 * 12] = 0x80; // a dot in row 1 of cells, left half: piece 2
+    core.call("displays/show", &serde_json::json!({ "dots": hex(&pic) })).unwrap();
+    assert_eq!(pieces(&sent.lock().unwrap()), [(10, 2, 2), (10, 2, 7)], "only what changed, then piece 7");
+    sent.lock().unwrap().clear();
+    core.call("displays/show", &serde_json::json!({ "rows": ["TEXT"] })).unwrap();
+    core.call("displays/show", &serde_json::json!({ "dots": hex(&pic) })).unwrap();
+    assert_eq!(sent.lock().unwrap().len(), 9, "text, then the whole picture again");
+    sent.lock().unwrap().clear();
+    assert!(core.call("displays/show", &serde_json::json!({ "dots": "00ff" })).is_err(), "a picture of the wrong size is refused");
+    assert!(sent.lock().unwrap().is_empty(), "and nothing is sent for it");
+    let _ = std::fs::remove_dir_all(&data);
+}
+
 /// A fake Z10 that answers as a recorded exchange did, taking `delay`
 /// over each answer as a keyboard takes time, and keeps the preview's
 /// frames (reports 6 and 7) with when each was sent.

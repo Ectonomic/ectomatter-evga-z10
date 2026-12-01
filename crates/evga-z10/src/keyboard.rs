@@ -508,6 +508,11 @@ impl Keyboard {
         self.conn.with(|k| k.show_lcd(rows))
     }
 
+    /// Show a picture on the display (custom firmware build 5 on).
+    pub fn show_dots(&self, picture: &[u8]) -> Result<()> {
+        self.conn.with(|k| k.show_dots(picture))
+    }
+
     /// Hand the display back to the keyboard's own screens.
     pub fn hand_back_lcd(&self) -> Result<()> {
         self.conn.with(|k| k.hand_back_lcd())
