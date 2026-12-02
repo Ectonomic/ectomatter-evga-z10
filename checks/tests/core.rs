@@ -633,7 +633,8 @@ fn the_z10_core_shows_a_picture_piece_by_piece() {
 /// The screen's contrast and inversion go as report 4's command 0x43
 /// (custom firmware build 6 on): the contrast in its fifth byte, inverted in
 /// the sixth; a contrast past the panel's 63 is refused with nothing sent; and
-/// the description says the screen forgets both when unplugged.
+/// the description says where the keyboard starts the contrast, the contrast
+/// suggested, and that the screen forgets both when unplugged.
 #[test]
 fn the_z10_core_sets_the_screens_contrast_and_inversion() {
     let sent = Arc::new(Mutex::new(Vec::new()));
@@ -642,7 +643,7 @@ fn the_z10_core_sets_the_screens_contrast_and_inversion() {
     let core = Core::start(&core_dir(), data.clone(), Box::new(One(Some(Box::new(editor))))).unwrap();
     initialize(&core, serde_json::json!({ "backups": false })).unwrap();
     let a = &described()["capabilities"]["displays"][0]["adjust"];
-    assert_eq!((a["contrast"]["max"].as_u64(), a["contrast"]["default"].as_u64(), a["invert"].as_bool(), a["forgets"].as_bool()), (Some(63), Some(4), Some(true), Some(true)));
+    assert_eq!((a["contrast"]["max"].as_u64(), a["contrast"]["default"].as_u64(), a["contrast"]["suggested"].as_u64(), a["invert"].as_bool(), a["forgets"].as_bool()), (Some(63), Some(4), Some(10), Some(true), Some(true)));
     assert_eq!(core.call("displays/adjust", &serde_json::json!({ "contrast": 20, "invert": true })).unwrap(), serde_json::json!(true));
     let last = sent.lock().unwrap().last().cloned().unwrap();
     assert_eq!(&last[..7], &[4, 0xEA, 0x02, 0x43, 20, 1, 0]);

@@ -564,7 +564,7 @@ pub fn capabilities() -> Value {
             // (a picture in place of the rows, from build 5: the screen's dots across and down)
             "dots": { "feature": "screen.dots", "size": [crate::lcd::LCD_DOTS.0, crate::lcd::LCD_DOTS.1] },
             // (its contrast and inversion, from build 6: forgotten when the keyboard is unplugged)
-            "adjust": { "feature": "screen.contrast", "contrast": { "min": 0, "max": crate::protocol::CONTRAST_MOST, "default": crate::protocol::CONTRAST_EVGA }, "invert": true, "forgets": true },
+            "adjust": { "feature": "screen.contrast", "contrast": { "min": 0, "max": crate::protocol::CONTRAST_MOST, "default": crate::protocol::CONTRAST_EVGA, "suggested": crate::protocol::CONTRAST_SUGGESTED }, "invert": true, "forgets": true },
             // (what it says of itself, from build 7)
             "status": { "feature": "status.read", "reads": ["game-mode", "key-rollover"], "from": "The keyboard, with Ectomatter’s firmware build 7 or later" } }],
         "settings": {

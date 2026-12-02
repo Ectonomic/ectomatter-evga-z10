@@ -30,6 +30,10 @@ pub const SET_SCREEN: u8 = 0x43;
 /// The contrast the keyboard starts its screen at, and the most it takes.
 pub const CONTRAST_EVGA: u8 = 4;
 pub const CONTRAST_MOST: u8 = 63;
+/// The contrast suggested until the person chooses one: seen on the glass,
+/// higher contrast lightens the black and makes the dots switch much faster;
+/// the fade settles from about 8, and 10 balances the two.
+pub const CONTRAST_SUGGESTED: u8 = 10;
 /// what the keyboard can be asked to stop doing by itself, from build 3
 pub const QUIET_VOLUME: u8 = 1;
 pub const KEEP_DIMMER: u8 = 2;
